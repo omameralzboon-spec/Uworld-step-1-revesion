@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تطبيق المراجعة الطبية</title>
+
+<!-- ملف الإعدادات المنفصل لتطبيق PWA -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2563eb">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="مراجعة طبية">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='32' fill='%232563eb'/%3E%3Ctext x='96' y='128' font-size='84' font-family='Arial, sans-serif' fill='white' text-anchor='middle' font-weight='bold'%3ERx%3C/text%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='32' fill='%232563eb'/%3E%3Ctext x='96' y='128' font-size='84' font-family='Arial, sans-serif' fill='white' text-anchor='middle' font-weight='bold'%3ERx%3C/text%3E%3C/svg%3E">
+
+<style>
+  :root{
+    --blue:#2563eb; --blue-dark:#1d4ed8; --blue-light:#eff6ff;
+    --green:#16a34a; --green-light:#f0fdf4; --green-border:#bbf7d0;
+    --red:#dc2626; --red-light:#fef2f2; --red-border:#fecaca;
+    --purple:#9333ea; --purple-light:#f3e8ff;
+    --amber:#f59e0b;
+    --slate-50:#f8fafc; --slate-100:#f1f5f9; --slate-200:#e2e8f0;
+    --slate-400:#94a3b8; --slate-600:#475569; --slate-700:#334155;
+    --slate-800:#1e293b; --slate-900:#0f172a; --white:#ffffff;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--slate-100); color:var(--slate-800);
+    font-family:-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;
+  }
+  .wrap{max-width:880px; margin:0 auto; padding:16px;}
+  @media(min-width:768px){ .wrap{padding:32px;} }
+  .hidden{display:none !important;}
+  .ltr{direction:ltr; text-align:left;}
+
+  /* أزرار مشتركة */
+  .btn{cursor:pointer; border:none; font-family:inherit; font-size:15px; transition:background .15s,opacity .15s; display:inline-flex; align-items:center; justify-content:center; gap:8px;}
+  .btn:disabled{opacity:.5; cursor:not-allowed;}
+  .btn-primary{background:var(--blue); color:#fff; font-weight:700; padding:12px 24px; border-radius:12px;}
+  .btn-primary:hover:not(:disabled){background:var(--blue-dark);}
+  .btn-dark{background:var(--slate-800); color:#fff; font-weight:700; padding:12px 24px; border-radius:12px;}
+  .btn-dark:hover:not(:disabled){background:var(--slate-900);}
+  .btn-outline{background:#fff; color:var(--slate-600); font-weight:600; padding:12px 24px; border-radius:12px; border:1px solid var(--slate-200);}
+  .btn-outline:hover:not(:disabled){background:var(--slate-50); color:var(--slate-900);}
+  .btn-pill{background:var(--blue); color:#fff; font-weight:600; font-size:13px; padding:9px 16px; border-radius:999px;}
+  .btn-pill:hover{background:var(--blue-dark);}
+  .btn-soft{background:var(--slate-100); color:var(--slate-700); font-weight:600; padding:12px 24px; border-radius:12px; width:100%;}
+  .btn-soft:hover{background:var(--slate-200);}
+
+  /* شاشة الرفع الأولى */
+  #uploadScreen{min-height:100vh; display:flex; align-items:center; justify-content:center; padding:16px;}
+  .upload-card{background:#fff; padding:32px; border-radius:20px; box-shadow:0 1px 3px rgba(0,0,0,.06); border:1px solid var(--slate-200); max-width:420px; width:100%; text-align:center;}
+  .upload-icon{background:var(--blue-light); width:64px; height:64px; border-radius:999px; display:flex; align-items:center; justify-content:center; margin:0 auto 16px;}
+  .upload-card h1{font-size:22px; font-weight:700; margin:0 0 8px;}
+  .upload-card p{color:var(--slate-600); margin:0 0 24px;}
+  .upload-label{display:flex; align-items:center; justify-content:center; gap:8px; padding:12px 24px; background:var(--blue); color:#fff; border-radius:12px; font-weight:700; cursor:pointer; margin-bottom:12px;}
+  .upload-label:hover{background:var(--blue-dark);}
+  .err{color:var(--red); margin-top:16px; font-size:14px;}
+  .installed-note{display:flex; align-items:center; justify-content:center; gap:6px; color:var(--green); font-size:14px; font-weight:600;}
+
+  /* الهيدر */
+  header{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-bottom:24px; background:#fff; padding:16px; border-radius:14px; box-shadow:0 1px 3px rgba(0,0,0,.06); border:1px solid var(--slate-200);}
+  .brand{display:flex; align-items:center; gap:12px;}
+  .brand-icon{background:var(--blue); padding:8px; border-radius:10px; display:flex;}
+  header h1{font-size:18px; font-weight:700; margin:0;}
+  .header-right{display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:center;}
+  .counter-pill{padding:8px 16px; background:var(--slate-100); border-radius:999px; font-weight:600; color:var(--slate-600); font-size:13px;}
+  .upload-link{cursor:pointer; font-size:13px; color:var(--blue); font-weight:600; text-decoration:none;}
+  .upload-link:hover{text-decoration:underline;}
+  .installed-badge{display:flex; align-items:center; gap:6px; padding:9px 16px; background:var(--green-light); color:var(--green); border-radius:999px; font-size:13px; font-weight:700;}
+
+  /* بطاقة السؤال */
+  main.card{background:#fff; border-radius:18px; box-shadow:0 1px 3px rgba(0,0,0,.06); border:1px solid var(--slate-200); overflow:hidden; margin-bottom:24px;}
+  .q-top{padding:24px; border-bottom:1px solid var(--slate-100); background:var(--slate-50);}
+  .tag{display:inline-flex; align-items:center; gap:6px; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; padding:4px 12px; border-radius:999px; margin-bottom:12px;}
+  .tag-vignette{color:var(--blue); background:var(--blue-light);}
+  .tag-question{color:var(--purple); background:var(--purple-light);}
+  .vignette-text{font-size:17px; line-height:1.7; color:var(--slate-700); margin:0 0 20px;}
+  .question-text{font-size:19px; font-weight:700; color:var(--slate-900); margin:0; line-height:1.4;}
+  .q-options{padding:24px; display:flex; flex-direction:column; gap:12px;}
+  .option{display:flex; align-items:flex-start; width:100%; padding:14px 16px; border-radius:12px; border:2px solid var(--slate-200); background:#fff; cursor:pointer; text-align:left; font-size:15px; color:var(--slate-700); transition:all .15s;}
+  .option:hover:not(.locked){border-color:#93c5fd; background:var(--slate-50);}
+  .option.selected{border-color:var(--blue); background:var(--blue-light); color:#1e40af;}
+  .option.correct{border-color:var(--green); background:var(--green-light); color:#166534;}
+  .option.incorrect{border-color:var(--red); background:var(--red-light); color:#991b1b;}
+  .option.faded{opacity:.55;}
+  .option .letter{font-weight:700; margin-left:0; margin-right:0; margin-inline-end:14px; margin-top:2px;}
+  .option .opt-text{flex:1;}
+  .option svg{margin-inline-start:12px; flex-shrink:0;}
+
+  /* الشرح */
+  .explain{background:#fff; border-radius:18px; box-shadow:0 1px 3px rgba(0,0,0,.06); border:1px solid var(--slate-200); padding:24px; margin-bottom:24px;}
+  .explain-head{display:flex; align-items:center; gap:8px; margin-bottom:16px;}
+  .explain-head h3{margin:0; font-size:17px; font-weight:700;}
+  .explain-block{padding:14px 16px; border-radius:12px; margin-bottom:12px; font-size:14px; line-height:1.6;}
+  .explain-block:last-child{margin-bottom:0;}
+  .explain-block h4{margin:0 0 4px; font-size:14px; font-weight:700;}
+  .eb-objective{background:var(--blue-light); border:1px solid #bfdbfe;}
+  .eb-objective h4{color:#1e3a8a;} .eb-objective p{color:#1e40af; margin:0;}
+  .eb-correct{background:var(--green-light); border:1px solid var(--green-border);}
+  .eb-correct h4{color:#14532d;} .eb-correct p{color:#166534; margin:0;}
+  .eb-incorrect{background:var(--red-light); border:1px solid var(--red-border);}
+  .eb-incorrect h4{color:#7f1d1d;} .eb-incorrect p{color:#991b1b; margin:0;}
+
+  /* أزرار التنقل */
+  .controls{display:flex; flex-direction:column; gap:14px; align-items:center; margin-top:24px;}
+  @media(min-width:600px){ .controls{flex-direction:row; justify-content:space-between;} }
+  .controls .btn{width:100%;}
+  @media(min-width:600px){ .controls .btn{width:auto;} }
+
+  /* مودال تثبيت التطبيق */
+  .modal-bg{position:fixed; inset:0; background:rgba(0,0,0,.5); display:flex; align-items:center; justify-content:center; padding:16px; z-index:50;}
+  .modal{background:#fff; border-radius:18px; padding:24px; max-width:380px; width:100%; box-shadow:0 10px 30px rgba(0,0,0,.2);}
+  .modal-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;}
+  .modal-head h3{margin:0; font-size:17px; font-weight:700;}
+  .modal-head button{background:none; border:none; cursor:pointer; color:var(--slate-400); display:flex;}
+  .modal p{color:var(--slate-600); font-size:14px; line-height:1.6; margin:0 0 10px;}
+  .modal .share-line{display:flex; align-items:center; gap:8px; color:var(--slate-600);}
+  .modal .note{font-size:12px; color:var(--slate-400); padding-top:12px; border-top:1px solid var(--slate-100); margin-top:8px;}
+</style>
+</head>
+<body>
+
+<div id="installModal" class="modal-bg hidden"></div>
+
+<!-- شاشة رفع الملف -->
+<div id="uploadScreen">
+  <div class="wrap" style="display:flex; align-items:center; justify-content:center; min-height:100vh; padding:0;">
+    <div class="upload-card">
+      <div class="upload-icon">${''}</div>
+      <h1>تطبيق المراجعة الطبية</h1>
+      <p>الرجاء رفع أي ملف أسئلة (أي سيستم Step 1) للبدء بالاختبار فوراً.</p>
+      <label class="upload-label">
+        <span class="icon-upload"></span>
+        اختيار ملف الأسئلة
+        <input type="file" id="fileInput" accept=".txt,.json" class="hidden">
+      </label>
+      <button id="installBtnUpload" class="btn btn-soft">
+        <span class="icon-download"></span> تثبيت التطبيق على الجهاز
+      </button>
+      <div id="installedNoteUpload" class="installed-note hidden">
+        <span class="icon-check"></span> التطبيق مثبت على هذا الجهاز
+      </div>
+      <p id="uploadError" class="err hidden"></p>
+    </div>
+  </div>
+</div>
+
+<!-- شاشة الاختبار -->
+<div id="quizScreen" class="wrap hidden">
+  <header>
+    <div class="brand">
+      <div class="brand-icon"><span class="icon-book" style="color:#fff;"></span></div>
+      <h1>تطبيق المراجعة الطبية</h1>
+    </div>
+    <div class="header-right">
+      <div id="counterPill" class="counter-pill"></div>
+      <label class="upload-link">
+        رفع ملف نظام آخر
+        <input type="file" id="fileInput2" accept=".txt,.json" class="hidden">
+      </label>
+      <button id="installBtnHeader" class="btn btn-pill">
+        <span class="icon-download"></span> تثبيت التطبيق
+      </button>
+      <div id="installedBadge" class="installed-badge hidden">
+        <span class="icon-check"></span> مثبت
+      </div>
+    </div>
+  </header>
+
+  <main class="card">
+    <div class="q-top ltr">
+      <div id="vignetteBlock"></div>
+      <div>
+        <span class="tag tag-question">Question</span>
+        <h2 id="questionText" class="question-text"></h2>
+      </div>
+    </div>
+    <div id="optionsBlock" class="q-options ltr"></div>
+  </main>
+
+  <div id="explainBlock" class="hidden"></div>
+
+  <div class="controls">
+    <button id="prevBtn" class="btn btn-outline">
+      <span class="icon-chev-right"></span> السؤال السابق
+    </button>
+    <button id="checkBtn" class="btn btn-primary">تحقق من الإجابة</button>
+    <button id="nextBtn" class="btn btn-dark hidden">
+      السؤال التالي <span class="icon-chev-left"></span>
+    </button>
+  </div>
+</div>
+
+<script>
+/* ============== أيقونات SVG بسيطة بدون اعتمادية خارجية ============== */
+const ICONS = {
+  book: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
+  bigbook: '<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
+  upload: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>',
+  download: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
+  check: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>',
+  checkCircle: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="9 12 12 15 16 10"/></svg>',
+  xCircle: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>',
+  alert: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+  bulb: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>',
+  chevLeft: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>',
+  chevRight: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>',
+  x: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
+  share: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>'
+};
+document.querySelector('.upload-icon').innerHTML = ICONS.bigbook;
+document.querySelectorAll('.icon-upload').forEach(el=>el.innerHTML=ICONS.upload);
+document.querySelectorAll('.icon-download').forEach(el=>el.innerHTML=ICONS.download);
+document.querySelectorAll('.icon-check').forEach(el=>el.innerHTML=ICONS.check);
+document.querySelectorAll('.icon-book').forEach(el=>el.innerHTML=ICONS.book);
+document.querySelectorAll('.icon-chev-right').forEach(el=>el.innerHTML=ICONS.chevRight);
+document.querySelectorAll('.icon-chev-left').forEach(el=>el.innerHTML=ICONS.chevLeft);
+
+/* ============== حالة التطبيق ============== */
+let quizData = [];
+let currentIndex = 0;
+let selectedOption = null;
+let isAnswered = false;
+
+/* ============== استخراج النصوص بمرونة ============== */
+function extractText(val){
+  if(!val) return '';
+  if(typeof val === 'string') return val;
+  if(typeof val === 'object') return val.text || val.label || val.value || JSON.stringify(val);
+  return String(val);
+}
+
+function normalizeQuestion(q){
+  if(!q) return null;
+  let question = '';
+  const qKeys = ['question','question_text','questionText','query','stem','text','body','Question'];
+  for(const k of qKeys){ if(q[k]){ question = extractText(q[k]); break; } }
+
+  let vignette = '';
+  const vKeys = ['vignette','vignette_text','vignetteText','case','scenario','context','passage','Vignette'];
+  for(const k of vKeys){ if(q[k]){ vignette = extractText(q[k]); break; } }
+
+  let options = {};
+  const rawOptions = q.options || q.choices || q.Answers || q.options_list || {};
+  if(Array.isArray(rawOptions)){
+    rawOptions.forEach((opt, idx)=>{
+      const letter = String.fromCharCode(65+idx);
+      options[letter] = extractText(opt);
+    });
+  } else if(typeof rawOptions === 'object'){
+    Object.entries(rawOptions).forEach(([key,val])=>{
+      options[key.toUpperCase().trim()] = extractText(val);
+    });
+  }
+
+  let correct_answer = extractText(q.correct_answer || q.correctAnswer || q.answer || q.Answer || '').toUpperCase().trim();
+  if(correct_answer.length > 1){
+    const found = Object.entries(options).find(([letter,text])=>text.toLowerCase()===correct_answer.toLowerCase());
+    if(found) correct_answer = found[0];
+  }
+
+  let educational_objective = extractText(q.educational_objective || q.educationalObjective || q.objective || q.Objective || '');
+  let explanations = {
+    correct_rationale: extractText((q.explanations && (q.explanations.correct_rationale || q.explanations.correctRationale)) || q.correct_explanation || q.explanation || ''),
+    incorrect_rationale: extractText((q.explanations && (q.explanations.incorrect_rationale || q.explanations.incorrectRationale)) || q.incorrect_explanation || '')
+  };
+
+  return { vignette, question: question || 'No Question Text Found', options, correct_answer, educational_objective, explanations };
+}
+
+/* ============== رفع الملف ============== */
+function handleFileUpload(event){
+  const file = event.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = (e)=>{
+    try{
+      const text = e.target.result;
+      const jsonStartIndex = text.indexOf('[');
+      if(jsonStartIndex === -1) throw new Error('لم يتم العثور على بيانات الأسئلة.');
+      const jsonString = text.substring(jsonStartIndex);
+      const parsedData = JSON.parse(jsonString);
+      if(!Array.isArray(parsedData)) throw new Error('تنسيق الملف غير مدعوم.');
+      quizData = parsedData;
+      currentIndex = 0;
+      selectedOption = null;
+      isAnswered = false;
+      document.getElementById('uploadError').classList.add('hidden');
+      showQuizScreen();
+      renderQuestion();
+    }catch(err){
+      const errEl = document.getElementById('uploadError');
+      errEl.textContent = 'حدث خطأ في قراءة الملف. يرجى التأكد من أنه ملف يحتوي على أسئلة بتنسيق صحيح.';
+      errEl.classList.remove('hidden');
+    }
+  };
+  reader.readAsText(file);
+}
+document.getElementById('fileInput').addEventListener('change', handleFileUpload);
+document.getElementById('fileInput2').addEventListener('change', handleFileUpload);
+
+function showQuizScreen(){
+  document.getElementById('uploadScreen').classList.add('hidden');
+  document.getElementById('quizScreen').classList.remove('hidden');
+}
+
+/* ============== عرض السؤال ============== */
+function renderQuestion(){
+  const raw = quizData[currentIndex];
+  const q = normalizeQuestion(raw);
+  document.getElementById('counterPill').textContent = `السؤال ${currentIndex+1} من ${quizData.length}`;
+
+  const vBlock = document.getElementById('vignetteBlock');
+  if(q.vignette){
+    vBlock.innerHTML = `<span class="tag tag-vignette">${ICONS.alert} Clinical Vignette</span><p class="vignette-text">${escapeHtml(q.vignette)}</p>`;
+  } else {
+    vBlock.innerHTML = '';
+  }
+  document.getElementById('questionText').textContent = q.question;
+
+  const optBlock = document.getElementById('optionsBlock');
+  optBlock.innerHTML = '';
+  Object.entries(q.options).forEach(([key, value])=>{
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    btn.dataset.key = key;
+    btn.innerHTML = `<span class="letter">${key}.</span><span class="opt-text">${escapeHtml(value)}</span>`;
+    btn.addEventListener('click', ()=>selectOption(key));
+    optBlock.appendChild(btn);
+  });
+
+  document.getElementById('checkBtn').classList.remove('hidden');
+  document.getElementById('nextBtn').classList.add('hidden');
+  document.getElementById('explainBlock').classList.add('hidden');
+  document.getElementById('explainBlock').innerHTML = '';
+  document.getElementById('prevBtn').disabled = currentIndex === 0;
+  document.getElementById('checkBtn').disabled = true;
+
+  updateOptionStyles();
+}
+
+function selectOption(key){
+  if(isAnswered) return;
+  selectedOption = key;
+  document.getElementById('checkBtn').disabled = false;
+  updateOptionStyles();
+}
+
+function updateOptionStyles(){
+  const q = normalizeQuestion(quizData[currentIndex]);
+  document.querySelectorAll('#optionsBlock .option').forEach(btn=>{
+    const key = btn.dataset.key;
+    btn.className = 'option';
+    btn.querySelectorAll('svg.mark').forEach(s=>s.remove());
+    if(!isAnswered){
+      if(selectedOption === key) btn.classList.add('selected');
+    } else {
+      btn.disabled = true;
+      if(key === q.correct_answer){
+        btn.classList.add('correct');
+        btn.insertAdjacentHTML('beforeend', ICONS.checkCircle.replace('<svg', '<svg class="mark"'));
+      } else if(selectedOption === key){
+        btn.classList.add('incorrect');
+        btn.insertAdjacentHTML('beforeend', ICONS.xCircle.replace('<svg', '<svg class="mark"'));
+      } else {
+        btn.classList.add('faded');
+      }
+    }
+  });
+}
+
+document.getElementById('checkBtn').addEventListener('click', ()=>{
+  if(!selectedOption) return;
+  isAnswered = true;
+  updateOptionStyles();
+  renderExplanation();
+  document.getElementById('checkBtn').classList.add('hidden');
+  document.getElementById('nextBtn').classList.remove('hidden');
+  document.getElementById('nextBtn').disabled = currentIndex === quizData.length - 1;
+});
+
+function renderExplanation(){
+  const q = normalizeQuestion(quizData[currentIndex]);
+  const el = document.getElementById('explainBlock');
+  let html = `<div class="explain ltr"><div class="explain-head">${ICONS.bulb}<h3>Explanation & Rationale</h3></div>`;
+  if(q.educational_objective){
+    html += `<div class="explain-block eb-objective"><h4>Educational Objective</h4><p>${escapeHtml(q.educational_objective)}</p></div>`;
+  }
+  if(q.explanations.correct_rationale){
+    html += `<div class="explain-block eb-correct"><h4>Correct Rationale</h4><p>${escapeHtml(q.explanations.correct_rationale)}</p></div>`;
+  }
+  if(q.explanations.incorrect_rationale){
+    html += `<div class="explain-block eb-incorrect"><h4>Incorrect Rationale</h4><p>${escapeHtml(q.explanations.incorrect_rationale)}</p></div>`;
+  }
+  html += `</div>`;
+  el.innerHTML = html;
+  el.classList.remove('hidden');
+}
+
+document.getElementById('prevBtn').addEventListener('click', ()=>{
+  if(currentIndex > 0){
+    currentIndex--; selectedOption = null; isAnswered = false; renderQuestion();
+  }
+});
+document.getElementById('nextBtn').addEventListener('click', ()=>{
+  if(currentIndex < quizData.length - 1){
+    currentIndex++; selectedOption = null; isAnswered = false; renderQuestion();
+  }
+});
+
+function escapeHtml(str){
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+/* ============== تثبيت التطبيق (PWA) ============== */
+let deferredPrompt = null;
+let isInstalled = false;
+let isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+
+if(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) isInstalled = true;
+if(navigator.standalone) isInstalled = true;
+
+function refreshInstallUI(){
+  document.getElementById('installBtnUpload').classList.toggle('hidden', isInstalled);
+  document.getElementById('installedNoteUpload').classList.toggle('hidden', !isInstalled);
+  document.getElementById('installBtnHeader').classList.toggle('hidden', isInstalled);
+  document.getElementById('installedBadge').classList.toggle('hidden', !isInstalled);
+}
+refreshInstallUI();
+
+window.addEventListener('beforeinstallprompt', (e)=>{
+  e.preventDefault();
+  deferredPrompt = e;
+});
+window.addEventListener('appinstalled', ()=>{
+  isInstalled = true;
+  deferredPrompt = null;
+  refreshInstallUI();
+});
+
+async function handleInstallClick(){
+  if(deferredPrompt){
+    deferredPrompt.prompt();
+    try{ await deferredPrompt.userChoice; }catch(e){}
+    deferredPrompt = null;
+  } else {
+    showInstallHelp();
+  }
+}
+document.getElementById('installBtnUpload').addEventListener('click', handleInstallClick);
+document.getElementById('installBtnHeader').addEventListener('click', handleInstallClick);
+
+function showInstallHelp(){
+  const modalBg = document.getElementById('installModal');
+  let body = '';
+  if(isIOS){
+    body = `<p>لإضافة التطبيق إلى شاشتك الرئيسية على آيفون:</p>
+            <p class="share-line">${ICONS.share} اضغط على زر المشاركة في شريط المتصفح</p>
+            <p>ثم اختر "إضافة إلى الشاشة الرئيسية".</p>`;
+  } else {
+    body = `<p>لتثبيت التطبيق على جهازك:</p>
+            <p>افتح قائمة المتصفح (⋮ أو ⋯) ثم اختر "تثبيت التطبيق" أو "إضافة إلى الشاشة الرئيسية".</p>`;
+  }
+  modalBg.innerHTML = `<div class="modal">
+    <div class="modal-head"><h3>تثبيت التطبيق</h3><button id="closeInstallModal">${ICONS.x}</button></div>
+    ${body}
+    <p class="note">ملاحظة: يعمل التثبيت بشكل كامل عند فتح الصفحة عبر رابط مستضاف (https) بدلاً من فتحها كملف محلي.</p>
+  </div>`;
+  modalBg.classList.remove('hidden');
+  document.getElementById('closeInstallModal').addEventListener('click', ()=>modalBg.classList.add('hidden'));
+  modalBg.addEventListener('click', (e)=>{ if(e.target === modalBg) modalBg.classList.add('hidden'); });
+}
+</script>
+</body>
+</html>
